@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>منشئ السيرة الذاتية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0f172a; --h1:#1e293b; --h2:#334155; --muted:#475569; --text:#24292f;
+    --line:#cbd5e1; --bg:#f1f5f9; --accent:#1d4ed8; --accent-2:#1e40af; --danger:#b91c1c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Cairo",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+  header.app{margin-bottom:20px}
+  header.app h1{margin:0;font-size:1.6rem;color:var(--ink)}
+  header.app p{margin:4px 0 0;color:var(--muted)}
+  .privacy{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:10px 14px;font-size:.92rem;margin-top:12px}
+
+  /* ---------- form ---------- */
+  fieldset{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 8px;margin:0 0 18px}
+  legend{font-weight:700;color:var(--h1);font-size:1.1rem;padding:0 8px}
+  .hint{color:var(--muted);font-size:.85rem;margin:-4px 0 12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+  .full{grid-column:1/-1}
+  label{display:block;font-weight:600;font-size:.9rem;color:var(--h2);margin-bottom:4px}
+  label .opt{font-weight:400;color:var(--muted);font-size:.8rem}
+  input[type=text],input[type=email],input[type=tel],input[type=url],textarea{
+    width:100%;font:inherit;font-size:.95rem;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus{outline:2px solid #93c5fd;border-color:var(--accent)}
+  input[dir=ltr]{text-align:left}
+  textarea{min-height:84px;resize:vertical}
+  .field{margin-bottom:12px}
+  .check{display:flex;align-items:center;gap:6px;font-weight:400;margin-top:6px}
+  .item{border:1px dashed var(--line);border-radius:10px;padding:14px;margin-bottom:12px;position:relative;background:#fafcff}
+  .item .num{font-weight:700;color:var(--accent);font-size:.85rem;margin-bottom:8px}
+  .item .remove{position:absolute;top:10px;left:10px}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent;padding:8px 16px;font-weight:600}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:var(--accent-2)}
+  .btn-ghost{background:#fff;color:var(--accent);border-color:#bfdbfe}
+  .btn-ghost:hover{background:#eff6ff}
+  .btn-remove{background:none;color:var(--danger);border:none;padding:2px 6px;font-size:.85rem}
+  .add{margin:0 0 12px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;position:sticky;bottom:0;background:var(--bg);padding:12px 0}
+  .actions .right{display:flex;gap:10px;flex-wrap:wrap}
+
+  /* ---------- CV ---------- */
+  #previewView{display:none}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+  .toolbar .note{color:var(--muted);font-size:.85rem}
+  .cv{background:#fff;width:210mm;max-width:100%;min-height:297mm;margin:0 auto;padding:18mm 18mm;box-shadow:0 4px 24px rgba(15,23,42,.12);color:var(--text);font-size:11pt;line-height:1.5}
+  .cv .name{font-size:22pt;font-weight:700;color:var(--ink);margin:0;line-height:1.3}
+  .cv .role{font-size:13pt;color:var(--muted);margin:2px 0 10px;font-weight:600}
+  .cv .contact{font-size:9.5pt;color:var(--h2);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:6px 0;display:flex;flex-wrap:wrap;gap:2px 0}
+  .cv .contact span{white-space:nowrap}
+  .cv .contact span+span::before{content:"|";color:#94a3b8;margin:0 8px}
+  .cv .contact a{color:inherit;text-decoration:none}
+  .cv h2{font-size:15pt;color:var(--h1);margin:16px 0 6px;padding-bottom:2px;border-bottom:1px solid var(--line);break-after:avoid;page-break-after:avoid}
+  .cv h3{font-size:12pt;color:var(--h2);margin:10px 0 0;font-weight:700;break-after:avoid;page-break-after:avoid}
+  .cv h3 .org{font-weight:600}
+  .cv .date{color:var(--muted);font-size:10pt;margin:0 0 4px}
+  .cv p{margin:0}
+  .cv ul{margin:2px 0 0;padding-inline-start:20px}
+  .cv li{margin:2px 0}
+  .cv .entry{break-inside:avoid;page-break-inside:avoid}
+  .cv .ltr{direction:ltr;unicode-bidi:isolate}
+  .cv strong{color:var(--ink)}
+
+  @media (max-width:640px){
+    .grid{grid-template-columns:1fr}
+    .cv{padding:8mm}
+  }
+  @page{size:A4;margin:14mm}
+  @media print{
+    body{background:#fff}
+    .wrap{max-width:none;padding:0;margin:0}
+    header.app,#formView,.toolbar{display:none!important}
+    #previewView{display:block!important}
+    .cv{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="app">
+    <h1>منشئ السيرة الذاتية</h1>
+    <p>أدخل بياناتك واضغط «إنشاء السيرة الذاتية» لعرضها جاهزة للحفظ بصيغة PDF.</p>
+    <div class="privacy">🔒 لا تحفظ هذه الصفحة بياناتك ولا ترسلها إلى أي جهة. كل شيء يحدث داخل متصفحك فقط، ويُمسح عند إغلاق الصفحة أو تحديثها.</div>
+  </header>
+
+  <!-- ================= FORM ================= -->
+  <section id="formView">
+    <form id="cvForm" autocomplete="off" novalidate>
+
+      <fieldset>
+        <legend>البيانات الشخصية</legend>
+        <div class="grid">
+          <div><label for="fullName">الاسم الكامل *</label><input type="text" id="fullName" required placeholder="الاسم الثلاثي أو الرباعي"></div>
+          <div><label for="jobTitle">المسمى الوظيفي المستهدف *</label><input type="text" id="jobTitle" required placeholder="مثال: محلل بيانات"></div>
+          <div><label for="location">المدينة، الدولة</label><input type="text" id="location" placeholder="الرياض، السعودية"></div>
+          <div><label for="phone">رقم الجوال</label><input type="tel" id="phone" dir="ltr" placeholder="+966 5X XXX XXXX"></div>
+          <div><label for="email">البريد الإلكتروني المهني</label><input type="email" id="email" dir="ltr" placeholder="name@example.com"></div>
+          <div><label for="linkedin">رابط LinkedIn</label><input type="url" id="linkedin" dir="ltr" placeholder="linkedin.com/in/username"></div>
+          <div class="full"><label for="portfolio">رابط معرض الأعمال أو GitHub <span class="opt">(اختياري)</span></label><input type="url" id="portfolio" dir="ltr" placeholder="github.com/username"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>الملخص المهني</legend>
+        <p class="hint">3 إلى 4 أسطر: تخصصك، خبرتك، أهم مهاراتك، وأبرز إنجاز قابل للقياس.</p>
+        <textarea id="summary" rows="4"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>الخبرات العملية</legend>
+        <p class="hint">ابدأ بالوظيفة الحالية أو الأخيرة. اكتب كل إنجاز في سطر مستقل (فعل إنجاز + المهمة + الأداة + النتيجة الرقمية).</p>
+        <div id="expList"></div>
+        <button type="button" class="btn-ghost add" data-add="exp">+ إضافة خبرة</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>المؤهلات العلمية</legend>
+        <div id="eduList"></div>
+        <button type="button" class="btn-ghost add" data-add="edu">+ إضافة مؤهل</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>المهارات</legend>
+        <p class="hint">افصل بين المهارات بفاصلة.</p>
+        <div class="field"><label for="skillsTech">المهارات التخصصية والتقنية</label><input type="text" id="skillsTech"></div>
+        <div class="field"><label for="skillsSoftware">البرامج والأنظمة التقنية</label><input type="text" id="skillsSoftware" placeholder="Excel المتقدم، نظام ERP، Power BI"></div>
+        <div class="field"><label for="skillsSoft">المهارات المهنية والشخصية</label><input type="text" id="skillsSoft" placeholder="حل المشكلات، إدارة الوقت، العمل الجماعي"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>الشهادات المهنية والبرامج التدريبية</legend>
+        <div id="certList"></div>
+        <button type="button" class="btn-ghost add" data-add="cert">+ إضافة شهادة أو دورة</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>المشاريع البارزة <span class="opt" style="font-weight:400;font-size:.85rem">(اختياري)</span></legend>
+        <div id="projList"></div>
+        <button type="button" class="btn-ghost add" data-add="proj">+ إضافة مشروع</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>اللغات</legend>
+        <div id="langList"></div>
+        <button type="button" class="btn-ghost add" data-add="lang">+ إضافة لغة</button>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="sampleBtn">تعبئة بيانات تجريبية</button>
+        <div class="right">
+          <button type="button" class="btn-ghost" id="clearBtn">مسح الكل</button>
+          <button type="submit" class="btn-primary">إنشاء السيرة الذاتية ←</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= PREVIEW ================= -->
+  <section id="previewView">
+    <div class="toolbar">
+      <button type="button" class="btn-ghost" id="backBtn">→ تعديل البيانات</button>
+      <button type="button" class="btn-primary" id="pdfBtn">تصدير PDF</button>
+      <span class="note">في نافذة الطباعة اختر «حفظ بتنسيق PDF» (Save as PDF) كوجهة.</span>
+    </div>
+    <article class="cv" id="cv"></article>
+  </section>
+
+</div>
+
+<template id="tpl-exp">
+  <div class="item">
+    <div class="num"></div>
+    <button type="button" class="btn-remove remove">حذف ✕</button>
+    <div class="grid">
+      <div><label>المسمى الوظيفي</label><input type="text" data-k="title"></div>
+      <div><label>اسم الجهة أو الشركة</label><input type="text" data-k="org"></div>
+      <div><label>المدينة، الدولة</label><input type="text" data-k="place"></div>
+      <div><label>الفترة <span class="opt">(الشهر/السنة)</span></label>
+        <div style="display:flex;gap:6px"><input type="text" data-k="start" placeholder="من: 01/2022"><input type="text" data-k="end" placeholder="إلى: 06/2024"></div>
+        <label class="check"><input type="checkbox" data-k="current"> حتى الآن</label>
+      </div>
+      <div class="full"><label>الإنجازات والمهام <span class="opt">(كل سطر = نقطة)</span></label><textarea data-k="bullets" rows="4"></textarea></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-edu">
+  <div class="item">
+    <div class="num"></div>
+    <button type="button" class="btn-remove remove">حذف ✕</button>
+    <div class="grid">
+      <div><label>الدرجة العلمية والتخصص</label><input type="text" data-k="degree" placeholder="بكالوريوس في نظم المعلومات الإدارية"></div>
+      <div><label>الجامعة أو الكلية</label><input type="text" data-k="org"></div>
+      <div><label>المدينة، الدولة</label><input type="text" data-k="place"></div>
+      <div><label>تاريخ التخرج <span class="opt">(أو المتوقع)</span></label><input type="text" data-k="date" placeholder="06/2023"></div>
+      <div><label>المعدل التراكمي <span class="opt">(اختياري)</span></label><input type="text" data-k="gpa" placeholder="4.5 من 5"></div>
+      <div><label>مشروع التخرج <span class="opt">(اختياري)</span></label><input type="text" data-k="project"></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-cert">
+  <div class="item">
+    <div class="num"></div>
+    <button type="button" class="btn-remove remove">حذف ✕</button>
+    <div class="grid">
+      <div class="full"><label>اسم الشهادة أو البرنامج التدريبي</label><input type="text" data-k="name"></div>
+      <div><label>الجهة المانحة</label><input type="text" data-k="issuer"></div>
+      <div><label>السنة</label><input type="text" data-k="year" placeholder="2024"></div>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-proj">
+  <div class="item">
+    <div class="num"></div>
+    <button type="button" class="btn-remove remove">حذف ✕</button>
+    <div class="field"><label>اسم المشروع</label><input type="text" data-k="name"></div>
+    <div class="field"><label>الوصف <span class="opt">(التحدي، الحل، الأدوات، الأثر)</span></label><textarea data-k="desc" rows="3"></textarea></div>
+  </div>
+</template>
+
+<template id="tpl-lang">
+  <div class="item">
+    <div class="num"></div>
+    <button type="button" class="btn-remove remove">حذف ✕</button>
+    <div class="grid">
+      <div><label>اللغة</label><input type="text" data-k="name"></div>
+      <div><label>مستوى الإتقان</label><input type="text" data-k="level" placeholder="متقدم / IELTS 7.0"></div>
+    </div>
+  </div>
+</template>
+
+<script>
+(function(){
+  "use strict";
+  // No localStorage, sessionStorage, cookies or network requests: data lives only in this page's memory.
+  var $ = function(id){ return document.getElementById(id); };
+  var LISTS = {
+    exp:{box:"expList", label:"خبرة"},
+    edu:{box:"eduList", label:"مؤهل"},
+    cert:{box:"certList", label:"شهادة"},
+    proj:{box:"projList", label:"مشروع"},
+    lang:{box:"langList", label:"لغة"}
+  };
+
+  function renumber(kind){
+    var items = $(LISTS[kind].box).children;
+    for (var i=0;i<items.length;i++) items[i].querySelector(".num").textContent = LISTS[kind].label + " " + (i+1);
+  }
+  function addItem(kind, data){
+    var node = $("tpl-"+kind).content.firstElementChild.cloneNode(true);
+    node.querySelector(".remove").addEventListener("click", function(){ node.remove(); renumber(kind); });
+    var cur = node.querySelector('[data-k="current"]'), end = node.querySelector('[data-k="end"]');
+    if (cur) cur.addEventListener("change", function(){ end.disabled = cur.checked; });
+    if (data) fillItem(node, data);
+    $(LISTS[kind].box).appendChild(node);
+    renumber(kind);
+    return node;
+  }
+  function fillItem(node, data){
+    node.querySelectorAll("[data-k]").forEach(function(el){
+      var v = data[el.dataset.k];
+      if (v === undefined) return;
+      if (el.type === "checkbox") { el.checked = !!v; el.dispatchEvent(new Event("change")); }
+      else el.value = v;
+    });
+  }
+  function readList(kind){
+    return Array.prototype.map.call($(LISTS[kind].box).children, function(node){
+      var o = {};
+      node.querySelectorAll("[data-k]").forEach(function(el){
+        o[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value.trim();
+      });
+      return o;
+    }).filter(function(o){
+      return Object.keys(o).some(function(k){ return typeof o[k] === "string" && o[k]; });
+    });
+  }
+  function val(id){ return $(id).value.trim(); }
+
+  function resetLists(){
+    Object.keys(LISTS).forEach(function(k){ $(LISTS[k].box).innerHTML = ""; });
+    addItem("exp"); addItem("edu"); addItem("cert");
+    addItem("lang", {name:"العربية", level:"اللغة الأم"});
+    addItem("lang", {name:"الإنجليزية", level:""});
+  }
+
+  document.querySelectorAll("[data-add]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var n = addItem(b.dataset.add);
+      var first = n.querySelector("input,textarea"); if (first) first.focus();
+    });
+  });
+
+  // ---------- CV rendering (DOM nodes + textContent, so user input is never parsed as HTML) ----------
+  function el(tag, cls, text){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function section(cv, title){ cv.appendChild(el("h2", null, title)); }
+  function ul(items){
+    var u = el("ul");
+    items.forEach(function(t){ if (t) u.appendChild(typeof t === "string" ? el("li", null, t) : t); });
+    return u;
+  }
+  function splitLines(s){ return s.split(/\r?\n/).map(function(x){ return x.replace(/^[\s•\-\*·]+/, "").trim(); }).filter(Boolean); }
+  function splitList(s){ return s.split(/[،,]/).map(function(x){ return x.trim(); }).filter(Boolean); }
+  function joinNonEmpty(arr, sep){ return arr.filter(Boolean).join(sep); }
+  function link(text){
+    var href = /^https?:\/\//i.test(text) ? text : "https://" + text;
+    var a = el("a", "ltr", text.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""));
+    a.href = href;
+    return a;
+  }
+  function headingLine(main, org, place){
+    var h = el("h3", null, main || "");
+    var tail = joinNonEmpty([org, place], " — ");
+    if (tail) {
+      if (main) h.appendChild(document.createTextNode(" | "));
+      h.appendChild(el("span", "org", tail));
+    }
+    return h;
+  }
+  function labeledLi(label, value){
+    var li = el("li");
+    li.appendChild(el("strong", null, label + ": "));
+    li.appendChild(document.createTextNode(value));
+    return li;
+  }
+
+  function buildCV(){
+    var cv = $("cv");
+    cv.innerHTML = "";
+
+    cv.appendChild(el("h1", "name", val("fullName")));
+    if (val("jobTitle")) cv.appendChild(el("p", "role", val("jobTitle")));
+
+    var contact = el("div", "contact");
+    if (val("location")) contact.appendChild(el("span", null, val("location")));
+    if (val("phone")) { var s = el("span"); s.appendChild(el("span", "ltr", val("phone"))); contact.appendChild(s); }
+    if (val("email")) { var se = el("span"); var a = el("a", "ltr", val("email")); a.href = "mailto:" + val("email"); se.appendChild(a); contact.appendChild(se); }
+    ["linkedin","portfolio"].forEach(function(id){
+      if (val(id)) { var sp = el("span"); sp.appendChild(link(val(id))); contact.appendChild(sp); }
+    });
+    if (contact.children.length) cv.appendChild(contact);
+
+    if (val("summary")) { section(cv, "الملخص المهني"); cv.appendChild(el("p", null, val("summary"))); }
+
+    var exps = readList("exp");
+    if (exps.length) {
+      section(cv, "الخبرات العملية");
+      exps.forEach(function(x){
+        var d = el("div", "entry");
+        d.appendChild(headingLine(x.title, x.org, x.place));
+        var period = joinNonEmpty([x.start, x.current ? "حتى الآن" : x.end], " – ");
+        if (period) d.appendChild(el("p", "date", period));
+        var b = splitLines(x.bullets);
+        if (b.length) d.appendChild(ul(b));
+        cv.appendChild(d);
+      });
+    }
+
+    var edus = readList("edu");
+    if (edus.length) {
+      section(cv, "المؤهلات العلمية");
+      edus.forEach(function(x){
+        var d = el("div", "entry");
+        d.appendChild(headingLine(x.degree, x.org, x.place));
+        if (x.date) d.appendChild(el("p", "date", "تاريخ التخرج: " + x.date));
+        var items = [];
+        if (x.gpa) items.push(labeledLi("المعدل التراكمي", x.gpa));
+        if (x.project) items.push(labeledLi("مشروع التخرج", x.project));
+        if (items.length) d.appendChild(ul(items));
+        cv.appendChild(d);
+      });
+    }
+
+    var skills = [
+      ["المهارات التخصصية والتقنية", val("skillsTech")],
+      ["البرامج والأنظمة التقنية", val("skillsSoftware")],
+      ["المهارات المهنية والشخصية", val("skillsSoft")]
+    ].filter(function(s){ return s[1]; });
+    if (skills.length) {
+      section(cv, "المهارات");
+      cv.appendChild(ul(skills.map(function(s){ return labeledLi(s[0], splitList(s[1]).join("، ")); })));
+    }
+
+    var certs = readList("cert");
+    if (certs.length) {
+      section(cv, "الشهادات المهنية والبرامج التدريبية");
+      cv.appendChild(ul(certs.map(function(c){
+        return joinNonEmpty([c.name, c.issuer], " — ") + (c.year ? " (" + c.year + ")" : "");
+      })));
+    }
+
+    var projs = readList("proj");
+    if (projs.length) {
+      section(cv, "المشاريع البارزة");
+      cv.appendChild(ul(projs.map(function(p){
+        if (!p.name) return p.desc;
+        return p.desc ? labeledLi(p.name, p.desc) : p.name;
+      })));
+    }
+
+    var langs = readList("lang").filter(function(l){ return l.name; });
+    if (langs.length) {
+      section(cv, "اللغات");
+      cv.appendChild(ul(langs.map(function(l){ return l.level ? labeledLi(l.name, l.level) : l.name; })));
+    }
+  }
+
+  function showPreview(on){
+    $("formView").style.display = on ? "none" : "";
+    $("previewView").style.display = on ? "block" : "none";
+    window.scrollTo(0,0);
+  }
+
+  $("cvForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var missing = ["fullName","jobTitle"].filter(function(id){ return !val(id); });
+    if (missing.length) { $(missing[0]).focus(); $(missing[0]).reportValidity && $(missing[0]).reportValidity(); return; }
+    buildCV();
+    document.title = "السيرة الذاتية - " + val("fullName");
+    showPreview(true);
+  });
+  $("backBtn").addEventListener("click", function(){ document.title = "منشئ السيرة الذاتية"; showPreview(false); });
+  $("pdfBtn").addEventListener("click", function(){ window.print(); });
+  $("clearBtn").addEventListener("click", function(){ $("cvForm").reset(); resetLists(); window.scrollTo(0,0); });
+
+  $("sampleBtn").addEventListener("click", function(){
+    $("cvForm").reset();
+    Object.keys(LISTS).forEach(function(k){ $(LISTS[k].box).innerHTML = ""; });
+    var s = {
+      fullName:"سارة أحمد عبدالله", jobTitle:"محللة بيانات", location:"الرياض، السعودية",
+      phone:"+966 50 123 4567", email:"sara@example.com", linkedin:"linkedin.com/in/example", portfolio:"github.com/example",
+      summary:"محللة بيانات بخبرة 4 سنوات في تحويل البيانات التشغيلية إلى تقارير ولوحات معلومات تدعم اتخاذ القرار. أتقن SQL وPower BI وPython، وقدت مشروع أتمتة للتقارير الشهرية خفّض وقت الإعداد بنسبة 25%.",
+      skillsTech:"تحليل البيانات، النمذجة الإحصائية، تصميم لوحات المعلومات، تنظيف البيانات، إعداد التقارير",
+      skillsSoftware:"Excel المتقدم، Power BI، SQL Server، Python، SAP",
+      skillsSoft:"حل المشكلات، إدارة الأولويات والوقت، التواصل الفعال، العمل الجماعي"
+    };
+    Object.keys(s).forEach(function(k){ $(k).value = s[k]; });
+    addItem("exp", {title:"محللة بيانات", org:"شركة المثال للتقنية", place:"الرياض، السعودية", start:"03/2022", current:true,
+      bullets:"قيادة مشروع أتمتة التقارير الشهرية باستخدام Power BI وSQL مما قلّص وقت الإعداد بنسبة 25%.\nبناء 12 لوحة معلومات لمتابعة مؤشرات الأداء لإدارات المبيعات والعمليات.\nتدريب 6 موظفين على أدوات التحليل الذاتي ورفع كفاءة التسليم."});
+    addItem("exp", {title:"متدربة تعاونية", org:"مؤسسة المثال", place:"جدة، السعودية", start:"01/2021", end:"06/2021",
+      bullets:"تنفيذ المهام التشغيلية اليومية والالتزام بمؤشرات الأداء المقررة.\nالمشاركة في إعداد التقارير الفنية وتقديم الدعم للفريق."});
+    addItem("edu", {degree:"بكالوريوس في نظم المعلومات الإدارية", org:"جامعة المثال", place:"الرياض، السعودية", date:"06/2021", gpa:"4.6 من 5", project:"نظام للتنبؤ بالطلب باستخدام تعلم الآلة"});
+    addItem("cert", {name:"Microsoft Certified: Power BI Data Analyst", issuer:"Microsoft", year:"2023"});
+    addItem("cert", {name:"Google Data Analytics", issuer:"Coursera", year:"2022"});
+    addItem("proj", {name:"لوحة متابعة المخزون", desc:"تحليل بيانات المخزون لـ 3 مستودعات وبناء نموذج تنبيه مبكر بـ Python خفّض حالات نفاد المخزون بنسبة 18%."});
+    addItem("lang", {name:"العربية", level:"اللغة الأم"});
+    addItem("lang", {name:"الإنجليزية", level:"كفاءة مهنية كاملة (IELTS 7.0)"});
+  });
+
+  resetLists();
+})();
+</script>
+</body>
+</html>
