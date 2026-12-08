@@ -53,7 +53,10 @@
   #previewView{display:none}
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
   .toolbar .note{color:var(--muted);font-size:.85rem}
-  .cv{background:#fff;width:210mm;max-width:100%;min-height:297mm;margin:0 auto;padding:18mm 18mm;box-shadow:0 4px 24px rgba(15,23,42,.12);color:var(--text);font-size:11pt;line-height:1.5}
+  #pages{overflow-x:auto;padding-bottom:8px}
+  .cv{background:#fff;color:var(--text);font-size:11pt;line-height:1.5}
+  .page{width:794px;height:1123px;padding:56px 60px;margin:0 auto 20px;overflow:hidden;box-shadow:0 4px 24px rgba(15,23,42,.12)}
+  .busy{opacity:.6;pointer-events:none}
   .cv .name{font-size:22pt;font-weight:700;color:var(--ink);margin:0;line-height:1.3}
   .cv .role{font-size:13pt;color:var(--muted);margin:2px 0 10px;font-weight:600}
   .cv .contact{font-size:9.5pt;color:var(--h2);border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:6px 0;display:flex;flex-wrap:wrap;gap:2px 0}
@@ -73,15 +76,6 @@
 
   @media (max-width:640px){
     .grid{grid-template-columns:1fr}
-    .cv{padding:8mm}
-  }
-  @page{size:A4;margin:14mm}
-  @media print{
-    body{background:#fff}
-    .wrap{max-width:none;padding:0;margin:0}
-    header.app,#formView,.toolbar{display:none!important}
-    #previewView{display:block!important}
-    .cv{box-shadow:none;width:auto;min-height:0;padding:0;margin:0}
   }
 </style>
 </head>
@@ -170,10 +164,10 @@
   <section id="previewView">
     <div class="toolbar">
       <button type="button" class="btn-ghost" id="backBtn">→ تعديل البيانات</button>
-      <button type="button" class="btn-primary" id="pdfBtn">تصدير PDF</button>
-      <span class="note">في نافذة الطباعة اختر «حفظ بتنسيق PDF» (Save as PDF) كوجهة.</span>
+      <button type="button" class="btn-primary" id="pdfBtn">تنزيل PDF</button>
+      <span class="note" id="pdfNote">يُنشأ الملف داخل متصفحك ويُحفظ مباشرة على جهازك.</span>
     </div>
-    <article class="cv" id="cv"></article>
+    <div id="pages"></div>
   </section>
 
 </div>
@@ -242,6 +236,8 @@
   </div>
 </template>
 
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 (function(){
   "use strict";
@@ -343,8 +339,7 @@
   }
 
   function buildCV(){
-    var cv = $("cv");
-    cv.innerHTML = "";
+    var cv = document.createElement("div");
 
     cv.appendChild(el("h1", "name", val("fullName")));
     if (val("jobTitle")) cv.appendChild(el("p", "role", val("jobTitle")));
@@ -421,6 +416,86 @@
       section(cv, "اللغات");
       cv.appendChild(ul(langs.map(function(l){ return l.level ? labeledLi(l.name, l.level) : l.name; })));
     }
+    return cv;
+  }
+
+  // ---------- split the CV into A4 pages ----------
+  // Every block is small (a heading, a date line, one bullet), so a page break never cuts a line.
+  // Blocks marked keep=true (headings, dates) move to the next page with the block after them.
+  function flatten(cv){
+    var out = [];
+    function walk(node){
+      Array.prototype.slice.call(node.children).forEach(function(c){
+        if (c.classList.contains("entry")) return walk(c);
+        if (c.tagName === "UL") {
+          Array.prototype.slice.call(c.children).forEach(function(li){
+            var u = el("ul"); u.appendChild(li); out.push({n:u});
+          });
+          return;
+        }
+        var keep = c.tagName === "H2" || c.tagName === "H3" || c.classList.contains("date") || c.classList.contains("name") || c.classList.contains("role");
+        out.push({n:c, keep:keep});
+      });
+    }
+    walk(cv);
+    return out;
+  }
+  function newPage(){
+    var p = el("div", "cv page");
+    $("pages").appendChild(p);
+    return p;
+  }
+  function paginate(cv){
+    $("pages").innerHTML = "";
+    var page = newPage();
+    flatten(cv).forEach(function(b){
+      b.n._keep = b.keep;
+      page.appendChild(b.n);
+      if (page.scrollHeight <= page.clientHeight + 1 || page.children.length === 1) return;
+      page.removeChild(b.n);
+      var carry = [];
+      while (page.lastElementChild && page.lastElementChild._keep && page.children.length > 1) {
+        carry.unshift(page.removeChild(page.lastElementChild));
+      }
+      page = newPage();
+      carry.forEach(function(n){ page.appendChild(n); });
+      page.appendChild(b.n);
+    });
+  }
+
+  // ---------- PDF (built in the browser; nothing is uploaded) ----------
+  async function downloadPdf(){
+    var btn = $("pdfBtn"), note = $("pdfNote"), oldNote = note.textContent;
+    if (!window.jspdf || !window.htmlToImage) { note.textContent = "تعذّر تحميل مكتبات إنشاء PDF. تحقق من اتصالك بالإنترنت ثم أعد المحاولة."; return; }
+    btn.classList.add("busy"); btn.textContent = "جارٍ إنشاء الملف…";
+    try {
+      await document.fonts.ready;
+      var pdf = new window.jspdf.jsPDF({unit:"mm", format:"a4", orientation:"portrait", compress:true});
+      var pages = $("pages").querySelectorAll(".page");
+      for (var i = 0; i < pages.length; i++) {
+        var pg = pages[i];
+        var img = await window.htmlToImage.toJpeg(pg, {
+          quality: 0.95, pixelRatio: 2.5, backgroundColor: "#ffffff",
+          style: {margin:"0", boxShadow:"none"}
+        });
+        if (i) pdf.addPage();
+        pdf.addImage(img, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+        var pr = pg.getBoundingClientRect(), k = 210 / pr.width;
+        pg.querySelectorAll("a[href]").forEach(function(a){
+          var r = a.getBoundingClientRect();
+          pdf.link((r.left - pr.left) * k, (r.top - pr.top) * k, r.width * k, r.height * k, {url: a.href});
+        });
+      }
+      var name = val("fullName").replace(/[\\\/:*?"<>|]+/g, "").trim() || "CV";
+      pdf.save("السيرة الذاتية - " + name + ".pdf");
+      note.textContent = "تم تنزيل الملف ✓";
+      setTimeout(function(){ note.textContent = oldNote; }, 4000);
+    } catch (err) {
+      console.error(err);
+      note.textContent = "حدث خطأ أثناء إنشاء الملف، حاول مرة أخرى.";
+    } finally {
+      btn.classList.remove("busy"); btn.textContent = "تنزيل PDF";
+    }
   }
 
   function showPreview(on){
@@ -429,16 +504,19 @@
     window.scrollTo(0,0);
   }
 
-  $("cvForm").addEventListener("submit", function(e){
+  $("cvForm").addEventListener("submit", async function(e){
     e.preventDefault();
     var missing = ["fullName","jobTitle"].filter(function(id){ return !val(id); });
     if (missing.length) { $(missing[0]).focus(); $(missing[0]).reportValidity && $(missing[0]).reportValidity(); return; }
-    buildCV();
+    var cv = buildCV();
     document.title = "السيرة الذاتية - " + val("fullName");
     showPreview(true);
+    await document.fonts.ready;
+    paginate(cv);
+    downloadPdf();
   });
   $("backBtn").addEventListener("click", function(){ document.title = "منشئ السيرة الذاتية"; showPreview(false); });
-  $("pdfBtn").addEventListener("click", function(){ window.print(); });
+  $("pdfBtn").addEventListener("click", downloadPdf);
   $("clearBtn").addEventListener("click", function(){ $("cvForm").reset(); resetLists(); window.scrollTo(0,0); });
 
   $("sampleBtn").addEventListener("click", function(){
