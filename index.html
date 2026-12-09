@@ -46,7 +46,7 @@
   .btn-ghost:hover{background:#eff6ff}
   .btn-remove{background:none;color:var(--danger);border:none;padding:2px 6px;font-size:.85rem}
   .add{margin:0 0 12px}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;position:sticky;bottom:0;background:var(--bg);padding:12px 0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center;position:sticky;bottom:0;background:var(--bg);padding:12px 0}
   .actions .right{display:flex;gap:10px;flex-wrap:wrap}
 
   /* ---------- CV ---------- */
@@ -151,7 +151,6 @@
       </fieldset>
 
       <div class="actions">
-        <button type="button" class="btn-ghost" id="sampleBtn">تعبئة بيانات تجريبية</button>
         <div class="right">
           <button type="button" class="btn-ghost" id="clearBtn">مسح الكل</button>
           <button type="submit" class="btn-primary">إنشاء السيرة الذاتية ←</button>
@@ -662,30 +661,6 @@
   $("pdfBtn").addEventListener("click", downloadPdf);
   $("docxBtn").addEventListener("click", downloadDocx);
   $("clearBtn").addEventListener("click", function(){ $("cvForm").reset(); resetLists(); window.scrollTo(0,0); });
-
-  $("sampleBtn").addEventListener("click", function(){
-    $("cvForm").reset();
-    Object.keys(LISTS).forEach(function(k){ $(LISTS[k].box).innerHTML = ""; });
-    var s = {
-      fullName:"سارة أحمد عبدالله", jobTitle:"محللة بيانات", location:"الرياض، السعودية",
-      phone:"+966 50 123 4567", email:"sara@example.com", linkedin:"linkedin.com/in/example", portfolio:"github.com/example",
-      summary:"محللة بيانات بخبرة 4 سنوات في تحويل البيانات التشغيلية إلى تقارير ولوحات معلومات تدعم اتخاذ القرار. أتقن SQL وPower BI وPython، وقدت مشروع أتمتة للتقارير الشهرية خفّض وقت الإعداد بنسبة 25%.",
-      skillsTech:"تحليل البيانات، النمذجة الإحصائية، تصميم لوحات المعلومات، تنظيف البيانات، إعداد التقارير",
-      skillsSoftware:"Excel المتقدم، Power BI، SQL Server، Python، SAP",
-      skillsSoft:"حل المشكلات، إدارة الأولويات والوقت، التواصل الفعال، العمل الجماعي"
-    };
-    Object.keys(s).forEach(function(k){ $(k).value = s[k]; });
-    addItem("exp", {title:"محللة بيانات", org:"شركة المثال للتقنية", place:"الرياض، السعودية", start:"03/2022", current:true,
-      bullets:"قيادة مشروع أتمتة التقارير الشهرية باستخدام Power BI وSQL مما قلّص وقت الإعداد بنسبة 25%.\nبناء 12 لوحة معلومات لمتابعة مؤشرات الأداء لإدارات المبيعات والعمليات.\nتدريب 6 موظفين على أدوات التحليل الذاتي ورفع كفاءة التسليم."});
-    addItem("exp", {title:"متدربة تعاونية", org:"مؤسسة المثال", place:"جدة، السعودية", start:"01/2021", end:"06/2021",
-      bullets:"تنفيذ المهام التشغيلية اليومية والالتزام بمؤشرات الأداء المقررة.\nالمشاركة في إعداد التقارير الفنية وتقديم الدعم للفريق."});
-    addItem("edu", {degree:"بكالوريوس في نظم المعلومات الإدارية", org:"جامعة المثال", place:"الرياض، السعودية", date:"06/2021", gpa:"4.6 من 5", project:"نظام للتنبؤ بالطلب باستخدام تعلم الآلة"});
-    addItem("cert", {name:"Microsoft Certified: Power BI Data Analyst", issuer:"Microsoft", year:"2023"});
-    addItem("cert", {name:"Google Data Analytics", issuer:"Coursera", year:"2022"});
-    addItem("proj", {name:"لوحة متابعة المخزون", desc:"تحليل بيانات المخزون لـ 3 مستودعات وبناء نموذج تنبيه مبكر بـ Python خفّض حالات نفاد المخزون بنسبة 18%."});
-    addItem("lang", {name:"العربية", level:"اللغة الأم"});
-    addItem("lang", {name:"الإنجليزية", level:"كفاءة مهنية كاملة (IELTS 7.0)"});
-  });
 
   resetLists();
 })();
