@@ -165,7 +165,11 @@
     <div class="toolbar">
       <button type="button" class="btn-ghost" id="backBtn">→ تعديل البيانات</button>
       <button type="button" class="btn-primary" id="pdfBtn">تنزيل PDF</button>
-      <span class="note" id="pdfNote">يُنشأ الملف داخل متصفحك ويُحفظ مباشرة على جهازك.</span>
+      <button type="button" class="btn-primary" id="docxBtn">تنزيل Word (متوافق مع ATS)</button>
+      <span class="note" id="pdfNote">تُنشأ الملفات داخل متصفحك وتُحفظ مباشرة على جهازك.</span>
+    </div>
+    <div class="privacy" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;margin:0 0 16px">
+      💡 للتقديم عبر بوابات التوظيف وأنظمة فرز السير الذاتية (ATS) استخدم ملف <strong>Word</strong>: نصه حقيقي وقابل للقراءة والبحث. ملف PDF مناسب للإرسال المباشر والطباعة، لكن صفحاته محفوظة كصور.
     </div>
     <div id="pages"></div>
   </section>
@@ -498,6 +502,145 @@
     }
   }
 
+  // ---------- DOCX (real text, ATS-friendly; built in the browser) ----------
+  var DOCX_SRC = "https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js";
+  function loadScript(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement("script");
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  function fileBase(){ return "السيرة الذاتية - " + (val("fullName").replace(/[\\\/:*?"<>|]+/g, "").trim() || "CV"); }
+
+  function buildDocx(){
+    var D = window.docx;
+    var FONT = "Arial";
+    var C = {ink:"0F172A", h1:"1E293B", h2:"334155", muted:"475569", text:"24292F", line:"CBD5E1"};
+    // Latin/number segments get their own LTR runs so Word keeps them in the right order inside Arabic text.
+    // A token starts and ends with a letter/digit, so brackets and trailing punctuation stay with the Arabic text around them.
+    var TOK = "[A-Za-z0-9@+#&%](?:[A-Za-z0-9@+#&%._:\\/\\-'’]*[A-Za-z0-9+#%\\/])?";
+    var LATIN = new RegExp("(" + TOK + "(?:[:;,!?.]?[ \\t]+" + TOK + ")*)");
+    function runs(text, o){
+      o = o || {};
+      return String(text).split(LATIN).filter(function(s){ return s !== ""; }).map(function(seg, i, all){
+        var latin = LATIN.test(seg) && seg.match(LATIN)[0] === seg;
+        return new D.TextRun({
+          text: seg, rightToLeft: !latin, font: FONT,
+          size: o.size || 22, sizeComplexScript: o.size || 22,
+          bold: !!o.bold, boldComplexScript: !!o.bold, color: o.color || C.text
+        });
+      });
+    }
+    function P(children, o){
+      o = o || {};
+      return new D.Paragraph(Object.assign({bidirectional: true, children: children, spacing: {after: o.after === undefined ? 40 : o.after, before: o.before || 0, line: 276}}, o.extra || {}));
+    }
+    function heading(t){
+      return new D.Paragraph({
+        heading: D.HeadingLevel.HEADING_1, bidirectional: true, keepNext: true,
+        spacing: {before: 240, after: 80},
+        border: {bottom: {style: D.BorderStyle.SINGLE, size: 6, color: C.line, space: 2}},
+        children: runs(t, {size: 30, bold: true, color: C.h1})
+      });
+    }
+    function subheading(main, tail){
+      var kids = runs(main || "", {size: 24, bold: true, color: C.h2});
+      if (tail) kids = kids.concat(runs((main ? " | " : "") + tail, {size: 24, color: C.h2}));
+      return new D.Paragraph({heading: D.HeadingLevel.HEADING_2, bidirectional: true, keepNext: true, spacing: {before: 160, after: 20}, children: kids});
+    }
+    function bullet(children){ return new D.Paragraph({bidirectional: true, bullet: {level: 0}, spacing: {after: 30, line: 276}, children: children}); }
+    function labeled(label, value){ return runs(label + ": ", {bold: true, color: C.ink}).concat(runs(value)); }
+
+    var body = [];
+    body.push(new D.Paragraph({heading: D.HeadingLevel.TITLE, bidirectional: true, spacing: {after: 40}, children: runs(val("fullName"), {size: 44, bold: true, color: C.ink})}));
+    if (val("jobTitle")) body.push(P(runs(val("jobTitle"), {size: 26, color: C.muted}), {after: 120}));
+    var contact = ["location","phone","email","linkedin","portfolio"].map(val).filter(Boolean);
+    if (contact.length) {
+      var kids = [];
+      contact.forEach(function(c, i){
+        if (i) kids = kids.concat(runs("  |  ", {size: 20, color: "94A3B8"}));
+        kids = kids.concat(runs(c, {size: 20, color: C.h2}));
+      });
+      body.push(P(kids, {after: 80, extra: {border: {top: {style: D.BorderStyle.SINGLE, size: 12, color: C.ink, space: 4}, bottom: {style: D.BorderStyle.SINGLE, size: 6, color: C.line, space: 4}}}}));
+    }
+
+    if (val("summary")) { body.push(heading("الملخص المهني")); body.push(P(runs(val("summary")))); }
+
+    var exps = readList("exp");
+    if (exps.length) {
+      body.push(heading("الخبرات العملية"));
+      exps.forEach(function(x){
+        body.push(subheading(x.title, joinNonEmpty([x.org, x.place], " — ")));
+        var period = joinNonEmpty([x.start, x.current ? "حتى الآن" : x.end], " – ");
+        if (period) body.push(P(runs(period, {size: 20, color: C.muted}), {extra: {keepNext: true}}));
+        splitLines(x.bullets).forEach(function(b){ body.push(bullet(runs(b))); });
+      });
+    }
+
+    var edus = readList("edu");
+    if (edus.length) {
+      body.push(heading("المؤهلات العلمية"));
+      edus.forEach(function(x){
+        body.push(subheading(x.degree, joinNonEmpty([x.org, x.place], " — ")));
+        if (x.date) body.push(P(runs("تاريخ التخرج: " + x.date, {size: 20, color: C.muted})));
+        if (x.gpa) body.push(bullet(labeled("المعدل التراكمي", x.gpa)));
+        if (x.project) body.push(bullet(labeled("مشروع التخرج", x.project)));
+      });
+    }
+
+    var skills = [["المهارات التخصصية والتقنية", val("skillsTech")], ["البرامج والأنظمة التقنية", val("skillsSoftware")], ["المهارات المهنية والشخصية", val("skillsSoft")]].filter(function(s){ return s[1]; });
+    if (skills.length) {
+      body.push(heading("المهارات"));
+      skills.forEach(function(s){ body.push(bullet(labeled(s[0], splitList(s[1]).join("، ")))); });
+    }
+
+    var certs = readList("cert");
+    if (certs.length) {
+      body.push(heading("الشهادات المهنية والبرامج التدريبية"));
+      certs.forEach(function(c){ body.push(bullet(runs(joinNonEmpty([c.name, c.issuer], " — ") + (c.year ? " (" + c.year + ")" : "")))); });
+    }
+
+    var projs = readList("proj");
+    if (projs.length) {
+      body.push(heading("المشاريع البارزة"));
+      projs.forEach(function(p){ body.push(bullet(p.name && p.desc ? labeled(p.name, p.desc) : runs(p.name || p.desc))); });
+    }
+
+    var langs = readList("lang").filter(function(l){ return l.name; });
+    if (langs.length) {
+      body.push(heading("اللغات"));
+      langs.forEach(function(l){ body.push(bullet(l.level ? labeled(l.name, l.level) : runs(l.name))); });
+    }
+
+    return new D.Document({
+      creator: val("fullName"), title: fileBase(), language: "ar-SA",
+      styles: {default: {document: {run: {font: FONT, size: 22, sizeComplexScript: 22, language: {value: "en-US", bidirectional: "ar-SA"}}}}},
+      sections: [{properties: {page: {size: {width: 11906, height: 16838}, margin: {top: 1000, bottom: 1000, left: 1080, right: 1080}}}, children: body}]
+    });
+  }
+
+  async function downloadDocx(){
+    var btn = $("docxBtn"), note = $("pdfNote"), oldNote = note.textContent, label = btn.textContent;
+    btn.classList.add("busy"); btn.textContent = "جارٍ إنشاء الملف…";
+    try {
+      if (!window.docx) await loadScript(DOCX_SRC);
+      var blob = await window.docx.Packer.toBlob(buildDocx());
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileBase() + ".docx";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+      note.textContent = "تم تنزيل ملف Word ✓";
+      setTimeout(function(){ note.textContent = oldNote; }, 4000);
+    } catch (err) {
+      console.error(err);
+      note.textContent = "تعذّر إنشاء ملف Word. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.";
+    } finally {
+      btn.classList.remove("busy"); btn.textContent = label;
+    }
+  }
+
   function showPreview(on){
     $("formView").style.display = on ? "none" : "";
     $("previewView").style.display = on ? "block" : "none";
@@ -517,6 +660,7 @@
   });
   $("backBtn").addEventListener("click", function(){ document.title = "منشئ السيرة الذاتية"; showPreview(false); });
   $("pdfBtn").addEventListener("click", downloadPdf);
+  $("docxBtn").addEventListener("click", downloadDocx);
   $("clearBtn").addEventListener("click", function(){ $("cvForm").reset(); resetLists(); window.scrollTo(0,0); });
 
   $("sampleBtn").addEventListener("click", function(){
